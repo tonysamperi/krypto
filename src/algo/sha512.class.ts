@@ -99,7 +99,7 @@ const W: X64Word[] = [];
 
 
 export class SHA512 extends Hasher {
-    private _hash: X64WordArray;
+    protected _hash: X64WordArray;
 
     constructor() {
         super({

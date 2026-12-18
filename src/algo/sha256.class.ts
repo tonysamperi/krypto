@@ -45,7 +45,7 @@ const K: number[] = [];
 const W: number[] = [];
 
 export class SHA256 extends Hasher {
-    private _hash: WordArray;
+    protected _hash: WordArray;
 
     constructor() {
         super();
