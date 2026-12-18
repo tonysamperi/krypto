@@ -7,14 +7,28 @@ on:
     release:
         types: [ created ]
 
+permissions:
+    contents: read
+    id-token: write
+
 jobs:
     build:
         runs-on: ubuntu-latest
+        environment: npm
         steps:
+            -   name: Load NPM token from Infisical
+                uses: Infisical/secrets-action@v1.0.12
+                with:
+                    method: oidc
+                    identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+                    project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+                    env-slug: ${{ vars.INFISICAL_ENV_SLUG }}
+                    domain: ${{ vars.INFISICAL_DOMAIN || 'https://app.infisical.com' }}
+                    secret-name: NPM_TOKEN
             -   uses: actions/checkout@v3
             -   uses: actions/setup-node@v3
                 with:
-                    node-version: 22.14.0
+                    node-version: 24.18.0
                     registry-url: https://registry.npmjs.org/
             -   run: corepack enable
             -   run: yarn install
@@ -52,4 +66,4 @@ jobs:
                       fi
                     fi
                 env:
-                    NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
+                    NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}
