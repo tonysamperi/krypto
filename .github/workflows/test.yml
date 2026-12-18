@@ -14,7 +14,7 @@ jobs:
         strategy:
             matrix:
                 node-version:
-                    - 22.14.0 # latest 22.x
+                    - 24.18.0 # latest 24.x
 
         steps:
             -   uses: actions/checkout@v2

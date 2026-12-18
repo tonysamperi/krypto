@@ -1,12 +1,14 @@
 import {Hasher} from "./hasher.class.js";
 import {HasherConstructor} from "./hasher-constructor.type.js";
+import {HasherState} from "./hasher-state.type.js";
 import {WordArray} from "./word-array.class.js";
 import {Utf8} from "../enc/utf8.class.js";
 
 export class HMAC {
     private _hasher: Hasher;
-    private _iKey: WordArray;
-    private _oKey: WordArray;
+    // Hasher states right after absorbing the inner/outer padded key: they never change, so they are computed once
+    private _innerState: HasherState;
+    private _outerState: HasherState;
 
     constructor(hasher: HasherConstructor, rawKey: WordArray | string) {
         // Init hasher
@@ -27,8 +29,8 @@ export class HMAC {
         key.clamp();
 
         // Clone key for inner and outer pads
-        const oKey = this._oKey = key.clone();
-        const iKey = this._iKey = key.clone();
+        const oKey = key.clone();
+        const iKey = key.clone();
 
         // Shortcuts
         const oKeyWords = oKey.words;
@@ -41,20 +43,25 @@ export class HMAC {
         }
         oKey.sigBytes = iKey.sigBytes = hasherBlockSizeBytes;
 
+        // Absorb each padded key once and keep the resulting states
+        this._hasher.reset();
+        this._innerState = this._hasher.update(iKey).saveState();
+        this._hasher.reset();
+        this._outerState = this._hasher.update(oKey).saveState();
+
         // Set initial values
         this.reset();
     }
 
     finalize(messageUpdate ?: WordArray | string) {
         const innerHash = this._hasher.finalize(messageUpdate);
-        this._hasher.reset();
+        this._hasher.restoreState(this._outerState);
 
-        return this._hasher.finalize(this._oKey.clone().concat(innerHash));
+        return this._hasher.finalize(innerHash);
     }
 
     reset() {
-        this._hasher.reset();
-        this._hasher.update(this._iKey);
+        this._hasher.restoreState(this._innerState);
     }
 
     update(messageUpdate: WordArray | string) {
